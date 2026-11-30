@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>PDA Avaliações Airbnb</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Tema claro unico (regra da Victoria). Layout: banda navy de abertura, tiles de KPI,
+   tabela principal com grupos, charts em SVG leve. */
+:root {
+  --bg: #F6F7FB; --surface: #FFFFFF; --ink: #080E32; --muted: #5B627A;
+  --accent: #0055FF; --accent-soft: #EAF0FF; --coral: #FC6058; --coral-soft: #FDEAE8;
+  --good: #0E8A5F; --good-soft: #E3F4ED; --line: #E3E7F2; --navy: #080E32;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1060px; margin: 0 auto; padding-block: 0 48px; }
+h1, h2, h3 { font-family: Sora, Inter, sans-serif; text-wrap: balance; }
+.hero { background: var(--navy); color: #fff; margin-block: 0 28px;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 34px) 30px; }
+.hero-in { max-width: 1060px; margin: 0 auto; }
+.eyebrow { color: #9DB4FF; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.hero h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; margin: 6px 0 4px; }
+.hero p { color: #C6CFEA; margin: 0; max-width: 68ch; }
+.hero .accent-bar { width: 64px; height: 4px; background: var(--accent); border-radius: 2px; margin-top: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.tile .lab { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.tile .big { font-family: Sora, sans-serif; font-size: 30px; font-weight: 800; margin-top: 2px;
+  font-variant-numeric: tabular-nums; }
+.tile .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.badge { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+.badge.coral { background: var(--coral-soft); color: #B3362E; }
+.badge.good { background: var(--good-soft); color: var(--good); }
+.badge.acc { background: var(--accent-soft); color: var(--accent); }
+.badge.mut { background: #EEF0F6; color: var(--muted); }
+section { margin-top: 36px; }
+h2 { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+h2 .n { color: var(--accent); font-variant-numeric: tabular-nums; }
+.lede { color: var(--muted); margin: 0 0 16px; max-width: 75ch; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+.tabela { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.tabela th { text-align: right; font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+.tabela th:first-child, .tabela td:first-child { text-align: left; }
+.tabela td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.tabela td:first-child { white-space: normal; min-width: 0; }
+.tabela tr.grupo td { background: var(--accent-soft); font-weight: 700; font-size: 12px;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line); }
+.tabela tr.total td { font-weight: 700; border-top: 2px solid var(--ink); }
+.nome-cell b { display: block; font-weight: 600; }
+.nome-cell span { color: var(--muted); font-size: 12px; }
+.pill { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.up { background: var(--good-soft); color: var(--good); }
+.pill.down { background: var(--coral-soft); color: #B3362E; }
+.pill.zero { background: #EEF0F6; color: var(--muted); }
+.spark { vertical-align: middle; }
+.charts { display: grid; gap: 24px; }
+.chart-note { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 4px 0 10px; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px dashed var(--coral); vertical-align: middle; margin-right: 6px; }
+.legend i.piso { border-top-color: var(--ink); }
+.legend i.acc { border-top: 2px solid var(--accent); }
+.story { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.story .card h3 { font-size: 15px; margin: 0 0 8px; }
+.story .card p { margin: 0; color: var(--ink); }
+.story .card p + p { margin-top: 8px; }
+.muted { color: var(--muted); }
+.decis li { margin-bottom: 10px; }
+.decis b { font-weight: 600; }
+footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 12.5px; }
+footer p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="hero-in">
+    <div class="eyebrow">Plano de ação · Fechamento de 30/11/2026</div>
+    <h1>PDA Avaliações do Airbnb</h1>
+    <p>Resultado do período desde a proposta operacional de 28/10: as notas das 15 franquias premium e
+       da Franquia Seazone, quem melhorou, quem piorou e o que os pedidos de avaliação fizeram no mês.</p>
+    <div class="accent-bar"></div>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="tiles" id="tiles"></div>
+
+  <section>
+    <h2>O que aconteceu desde o dia 28 de outubro</h2>
+    <p class="lede">A proposta operacional previa criar o monitoramento nos primeiros dias de novembro e
+    validar os pontos abertos com a Rayanne na sequência. O acompanhamento como foi planejado não aconteceu:
+    o HTML do PDA feito em reunião ficou parado porque a Rayanne não conseguiu publicá-lo nem enviar o
+    arquivo, apesar das cobranças desde o começo do mês. O que existiu de fato foi o monitor das franquias
+    premium, que coletou e publicou os números todos os dias de 8 a 12 de novembro e parou no dia 13 por
+    causa de um token do Cloudflare Access que venceu. Os números de hoje foram coletados manualmente,
+    direto na Nekt e no Sapron.</p>
+    <div class="story">
+      <div class="card">
+        <h3>Os pedidos de avaliação dispararam</h3>
+        <p>Em outubro, até o dia 12 de novembro, as 15 premium tinham pedido avaliação em <b>9,4%</b> dos
+        check-outs elegíveis, ou seja, em 486 de 5.172. Em novembro, na janela de dez dias que fechou em
+        20/11, o pedido subiu para <b>16,3%</b>, ou 641 de 3.929. Na semana de 14 a 20 de novembro o grupo
+        premium chegou a <b>27,9%</b> (384 de 1.374) e a rede inteira a <b>33,5%</b> (1.437 de 4.288).</p>
+        <p>Foram as franquias que reagiram à régua do PDA: a Ana Lúcia (CWB) fechou a semana em 99% e a
+        Vistas Gestão Rural em 98%; a Ana Paula, que não pedia nenhuma avaliação em outubro, chegou a 25%
+        na semana; e a IAM, que pedia em 0,3% dos check-outs de outubro (1 de 308), fechou a semana em 82%.</p>
+      </div>
+      <div class="card">
+        <h3>A nota do grupo não subiu — e saiu do piso</h3>
+        <p>O trimestre do grupo premium fechou em <b>4,79</b> (4,7947, com 3.142 avaliações), abaixo do piso
+        interno de 4,80 e da meta de 4,82. No dia 8 de novembro o grupo estava em 4,7993 e no dia 12 em
+        4,8026: a nota vem escorrendo devagar porque as franquias que pioram pesam mais que as que melhoram.
+        A rede inteira da Seazone está em 4,78 no trimestre (4,7753, com 11.913 avaliações) e em 4,77 nos
+        últimos 7 dias (1.135 avaliações).</p>
+        <p>A leitura é direta: pedir avaliação traz volume novo de nota, e volume novo de hóspede satisfeito
+        leva tempo para virar média. As notas 5 que faltam para cada franquia chegar à meta estão na tabela
+        abaixo.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Painel por franquia — trimestre até <span class="n">30/11</span></h2>
+    <p class="lede">Trimestre de outubro a dezembro de 2026, pelo critério do PDA: avaliações do Airbnb que
+    entram no cálculo, pela data da avaliação. A seta compara com a última coleta do monitor, dia 12/11.
+    "Faltam 5" é quantas avaliações nota 5 cada franquia precisa, mantendo as demais, para chegar à meta
+    de 4,82. "Pedido na semana" é o % de check-outs de 14 a 20/11 com pedido de avaliação.</p>
+    <div class="card" style="overflow-x:auto">
+      <table class="tabela" id="tabela"></table>
+    </div>
+    <p class="chart-note">Na meta de 4,82 hoje: Kátia (4,82), Agatha (4,87), Ana Lúcia (4,87), Jeferson (4,93),
+    Vistas Gestão Rural (4,93), Sônia (4,83) e Jhenyffer (4,90) — sete das quinze premium. Entre o piso e a
+    meta: Ana Paula (4,81) e Camila (4,80, exatamente no piso). Abaixo do piso: seis premium — Andreia (4,58),
+    Roberta (4,72), Wolnei (4,73), Silvia (4,67), Neli (4,77) e Mariana (4,78) — e as três operações da
+    Franquia Seazone.</p>
+  </section>
+
+  <section>
+    <h2>Quem melhorou e quem piorou</h2>
+    <p class="lede">Variação da nota do trimestre entre a coleta de 12/11 e a de hoje, 30/11. Movimentos com
+    poucas avaliações (Mariana tem 18, Jhenyffer 62) oscilam mais: uma única nota ruim desloca a média.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3 style="margin:0 0 10px; color:var(--good)">Subiram</h3>
+        <div id="melhoraram"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px; color:#B3362E">Caíram</h3>
+        <div id="pioraram"></div>
+      </div>
+    </div>
+    <div class="story" style="margin-top:12px">
+      <div class="card">
+        <h3>A IAM virou o jogo da Franquia Seazone</h3>
+        <p>A IAM Consultoria saiu de 4,54 para <b>4,64</b> no trimestre (+0,10, a maior alta do painel),
+        e o grupo da Franquia Seazone subiu de 4,50 para 4,55. O que mudou foi pedido de avaliação: em
+        outubro a IAM pedia em 0,3% dos check-outs (1 de 308) e em novembro passou a <b>55%</b> na janela
+        de dez dias (111 de 202), fechando a semana em 82% (58 de 71). Na carteira, 10 dos 33 imóveis com
+        três avaliações ou mais no trimestre estão abaixo de 4,6 (30,3%), contra 7 de 19 (36,8%) na coleta
+        de 12/11 — pelo critério da Central da UTI citado na proposta de 28/10, eram 13 de 70 imóveis (18,6%).</p>
+      </div>
+      <div class="card">
+        <h3>Roberta e Silvia puxam a queda das premium</h3>
+        <p>Roberta de Freitas (SSA) caiu de 4,80 para <b>4,72</b> desde 8 de novembro (−0,08) e tem a maior
+        conta de notas 5 entre as premium: precisaria de 155 avaliações nota 5 para chegar à meta. Silvia
+        Regina (FLN) está em 4,67 e caiu 0,06 desde 12/11. As duas também quase não pedem avaliação:
+        2% e 12% na semana. Na ponta de baixo, Andreia Real (FLN) é a menor nota entre as premium, 4,58,
+        com 190 notas 5 faltando.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Notas do trimestre frente à meta e ao piso</h2>
+    <p class="lede">Cada ponto é uma franquia; a escala vai de 4,40 a 5,00. A linha tracejada coral é a meta
+    de 4,82 e a linha cheia escura é o piso interno de 4,80.</p>
+    <div class="legend"><span><i class="piso"></i>piso 4,80</span><span><i></i>meta 4,82</span><span><i class="acc"></i>premium</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--coral);margin-right:6px;vertical-align:middle"></span>Franquia Seazone</span></div>
+    <div class="card" id="dotplot"></div>
+  </section>
+
+  <section>
+    <h2>Pedidos de avaliação na semana de 14 a 20 de novembro</h2>
+    <p class="lede">Por cento dos check-outs elegíveis de cada franquia com pedido de avaliação feito dentro
+    da janela de dez dias. Rede inteira: 33,5%. O pedido de avaliação é a alavanca que o PDA aperta primeiro,
+    porque é o que o time consegue mudar em dias.</p>
+    <div class="card" id="pedbars"></div>
+  </section>
+
+  <section>
+    <h2>Prédios Spot e Vistas</h2>
+    <p class="lede">Nota do trimestre de cada prédio operado pelas premium, com a comparação com a coleta de
+    12/11. A franquia que opera o prédio aparece uma vez só no painel; aqui o prédio é olhado separado.</p>
+    <div class="card" style="overflow-x:auto">
+      <table class="tabela" id="predios"></table>
+    </div>
+    <p class="chart-note">O Penha Spot, destaque de problema na proposta de 28/10 (4,76 contra 4,87 do resto
+    da carteira da Ana Paula), subiu para <b>4,80</b> com 309 avaliações no trimestre — hoje o prédio está a
+    0,01 da nota da franquia inteira (4,81). O Jurere Spot é o prédio mais fraco (4,77) e caiu desde 12/11.</p>
+  </section>
+
+  <section>
+    <h2>Decisões que seguem abertas</h2>
+    <div class="card">
+      <ul class="decis">
+        <li><b>Dono da Franquia Seazone no PDA.</b> Hoje ninguém responde pelos resorts — o nome sugerido na
+        proposta foi o Hércules, e continua sem resposta.</li>
+        <li><b>IAM Consultoria.</b> Se volta para a lista de premium (pelo tamanho, 71 imóveis ativos, ela é
+        Grande) ou fica na Franquia Seazone.</li>
+        <li><b>Meta do KPI 550.</b> Trocar para 4,82 e definir a meta dos últimos 7 dias, que hoje é 4,75.</li>
+        <li><b>Metas por operação da Franquia Seazone.</b> Jurerê Beach Village (4,38), Il Campanário (4,67)
+        e IAM (4,64) sem meta própria acordada.</li>
+        <li><b>Limiar da Pré-UTI.</b> O número que leva à Pré-UTI é da Isabella e do David e não está
+        publicado; sem ele, a régua do PDA usa 4,6 como referência interna.</li>
+        <li><b>Rotina do monitor parada.</b> O token do Cloudflare Access do Sapron venceu em 13/11 e a coleta
+        diária das 10h falha desde então — precisa de token novo com quem cuida do acesso.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>Fontes:</b> Nekt — <code>nekt_operacional_gold.reviews_airbnb_ajustada</code> (só as que entram no
+    cálculo) e <code>reviews_comentarios</code>; Sapron — imóveis ativos por franquia, prédios (condomínio) e
+    pedidos de avaliação (<code>review_requested_at</code>), com janela D−10 fechada em 20/11.</p>
+    <p><b>Coleta de 30/11:</b> manual, via MCP do Sapron e API da Nekt, porque a rotina diária do monitor
+    está parada desde 13/11 (token do Cloudflare Access vencido). Comparação "antes" usa as coletas
+    automáticas de 08/11 e 12/11 e a proposta operacional de 28/10.</p>
+    <p>PDA Avaliações do Airbnb · Victoria Magri — Qualidade de Operação · gerado em 30/11/2026.</p>
+  </footer>
+</div>
+
+<script>
+const DATA = {"hoje": "2026-11-30", "meta": 4.82, "piso": 4.8, "geral": {"tri_30": 4.7753, "tri_08": 4.7831, "n7": 4.77, "n_tri_30": 11913, "n_tri_08": 6684}, "rede_semana": {"chk": 4288, "ped": 1437}, "premium": {"media": [4.7947, 3142], "media_12": [4.8026, 2117], "media_08": [4.7993, 1784]}, "premium_ped_out_12": {"chk": 5172, "ped": 486, "pct": 9.4}, "premium_ped_nov": {"chk": 3929, "ped": 641, "pct": 16.3}, "seazone": {"media": [4.5496, 393], "media_12": [4.5, 292]}, "predios": {"depois": {"Rosa Spot": [4.96, 90], "Vistas de Anita": [4.93, 57], "Penha Spot": [4.8, 309], "Jurere Spot": [4.77, 60], "Spot 215": [4.81, 16], "Lagoa Spot": [4.85, 87], "Urubici Spot": [4.87, 45], "Rosa Sul Spot": [4.78, 18]}, "antes12": {"Rosa Spot": [4.93, 59], "Vistas de Anita": [4.93, 44], "Penha Spot": [4.77, 190], "Jurere Spot": [4.92, 37], "Spot 215": [4.89, 9], "Lagoa Spot": [4.85, 54], "Urubici Spot": [4.97, 39], "Rosa Sul Spot": [5.0, 5]}}, "iam": {"depois": {"com_nota": 33, "ativos": 71, "abaixo": 10, "pct": 30.3}, "antes12": {"com_nota": 19, "ativos": 70, "abaixo": 7, "pct": 36.8}}, "dias_hist": ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12"], "linhas": [{"id": "h75", "nome": "Ana Paula Friedrich de Oliveira", "faixa": "Master", "grupo": "premium", "ativos": 176, "nota": 4.81, "n": 609, "baixas": 27, "cinco": 89, "m30": 4.81, "ped_sem": 25, "sem": [53, 212], "ped_nov": 9, "chk_nov": 598, "nota_12": 4.81, "delta12": 0.0, "nota_08": 4.8, "delta08": 0.01, "faltam5": 34.0, "sub": {"limpeza": 4.8, "comunicacao": 4.84, "checkin": 4.8, "localizacao": 4.88, "valor": 4.79}, "serie": [4.803738317757009, 4.803738317757009, 4.810055865921788, 4.815217391304348, 4.814814814814815, 4.81]}, {"id": "h99", "nome": "Camila Moura Lacerda", "faixa": "Master", "grupo": "premium", "ativos": 145, "nota": 4.8, "n": 341, "baixas": 15, "cinco": 88, "m30": 4.74, "ped_sem": 33, "sem": [61, 186], "ped_nov": 10, "chk_nov": 590, "nota_12": 4.78, "delta12": 0.02, "nota_08": 4.79, "delta08": 0.01, "faltam5": 38.0, "sub": {"limpeza": 4.83, "comunicacao": 4.82, "checkin": 4.87, "localizacao": 4.94, "valor": 4.77}, "serie": [4.791304347826087, 4.791304347826087, 4.797520661157025, 4.8, 4.780392156862745, 4.8]}, {"id": "h47", "nome": "Katia Leite do Nascimento Emmel", "faixa": "Master", "grupo": "premium", "ativos": 123, "nota": 4.82, "n": 315, "baixas": 16, "cinco": 89, "m30": 4.82, "ped_sem": 15, "sem": [24, 155], "ped_nov": 7, "chk_nov": 431, "nota_12": 4.81, "delta12": 0.01, "nota_08": 4.82, "delta08": 0.0, "faltam5": 0, "sub": {"limpeza": 4.9, "comunicacao": 4.86, "checkin": 4.87, "localizacao": 4.91, "valor": 4.78}, "serie": [4.82122905027933, 4.82122905027933, 4.836538461538462, 4.810185185185185, 4.808219178082192, 4.82]}, {"id": "h251", "nome": "Agatha de Assis Souza Gloria", "faixa": "Grande", "grupo": "premium", "ativos": 95, "nota": 4.87, "n": 226, "baixas": 5, "cinco": 90, "m30": 4.88, "ped_sem": 3, "sem": [4, 128], "ped_nov": 1, "chk_nov": 341, "nota_12": 4.86, "delta12": 0.01, "nota_08": 4.86, "delta08": 0.01, "faltam5": 0, "sub": {"limpeza": 4.86, "comunicacao": 4.94, "checkin": 4.91, "localizacao": 4.98, "valor": 4.83}, "serie": [4.857142857142857, 4.857142857142857, 4.864661654135339, 4.861313868613139, 4.863309352517986, 4.87]}, {"id": "h165", "nome": "Roberta de Freitas Costa", "faixa": "Grande", "grupo": "premium", "ativos": 82, "nota": 4.72, "n": 278, "baixas": 15, "cinco": 83, "m30": 4.67, "ped_sem": 2, "sem": [2, 110], "ped_nov": 1, "chk_nov": 346, "nota_12": 4.78, "delta12": -0.06, "nota_08": 4.8, "delta08": -0.08, "faltam5": 155.0, "sub": {"limpeza": 4.83, "comunicacao": 4.77, "checkin": 4.82, "localizacao": 4.85, "valor": 4.68}, "serie": [4.796511627906977, 4.796511627906977, 4.78021978021978, 4.779487179487179, 4.780612244897959, 4.72]}, {"id": "h123", "nome": "Ana Lúcia Gasparello Cruz", "faixa": "Grande", "grupo": "premium", "ativos": 73, "nota": 4.87, "n": 203, "baixas": 6, "cinco": 91, "m30": 4.91, "ped_sem": 99, "sem": [102, 103], "ped_nov": 91, "chk_nov": 291, "nota_12": 4.85, "delta12": 0.02, "nota_08": 4.85, "delta08": 0.02, "faltam5": 0, "sub": {"limpeza": 4.93, "comunicacao": 4.88, "checkin": 4.9, "localizacao": 4.93, "valor": 4.83}, "serie": [4.851485148514851, 4.851485148514851, 4.850877192982456, 4.85, 4.853658536585366, 4.87]}, {"id": "h139", "nome": "Wolnei Roberto Ramos", "faixa": "Grande", "grupo": "premium", "ativos": 71, "nota": 4.73, "n": 292, "baixas": 17, "cinco": 81, "m30": 4.66, "ped_sem": 38, "sem": [42, 112], "ped_nov": 14, "chk_nov": 301, "nota_12": 4.76, "delta12": -0.03, "nota_08": 4.77, "delta08": -0.04, "faltam5": 147.0, "sub": {"limpeza": 4.7, "comunicacao": 4.83, "checkin": 4.86, "localizacao": 4.87, "valor": 4.73}, "serie": [4.767567567567568, 4.767567567567568, 4.75, 4.76036866359447, 4.764705882352941, 4.73]}, {"id": "h46", "nome": "Andreia Real da Rosa", "faixa": "Grande", "grupo": "premium", "ativos": 65, "nota": 4.58, "n": 142, "baixas": 12, "cinco": 75, "m30": 4.54, "ped_sem": 26, "sem": [10, 39], "ped_nov": 8, "chk_nov": 123, "nota_12": 4.61, "delta12": -0.03, "nota_08": 4.59, "delta08": -0.01, "faltam5": 190.0, "sub": {"limpeza": 4.59, "comunicacao": 4.72, "checkin": 4.77, "localizacao": 4.72, "valor": 4.6}, "serie": [4.592105263157895, 4.592105263157895, 4.554216867469879, 4.579545454545454, 4.606741573033708, 4.58]}, {"id": "h290", "nome": "Neli Schuatz", "faixa": "Grande", "grupo": "premium", "ativos": 63, "nota": 4.77, "n": 233, "baixas": 13, "cinco": 84, "m30": 4.84, "ped_sem": 2, "sem": [2, 93], "ped_nov": 1, "chk_nov": 239, "nota_12": 4.75, "delta12": 0.02, "nota_08": 4.7, "delta08": 0.07, "faltam5": 65.0, "sub": {"limpeza": 4.75, "comunicacao": 4.83, "checkin": 4.82, "localizacao": 4.92, "valor": 4.74}, "serie": [4.701612903225806, 4.701612903225806, 4.7379310344827585, 4.75, 4.753164556962025, 4.77]}, {"id": "h22", "nome": "Jeferson Luis Fernandes", "faixa": "Spot", "grupo": "premium", "ativos": 50, "nota": 4.93, "n": 115, "baixas": 2, "cinco": 95, "m30": 4.94, "ped_sem": 0, "sem": [0, 49], "ped_nov": 0, "chk_nov": 139, "nota_12": 4.9, "delta12": 0.03, "nota_08": 4.93, "delta08": 0.0, "faltam5": 0, "sub": {"limpeza": 4.91, "comunicacao": 4.94, "checkin": 4.86, "localizacao": 4.84, "valor": 4.92}, "serie": [4.931034482758621, 4.931034482758621, 4.864864864864865, 4.8933333333333335, 4.896103896103896, 4.93]}, {"id": "h32", "nome": "Vistas Gestão Rural", "faixa": "Vistas", "grupo": "premium", "ativos": 45, "nota": 4.93, "n": 57, "baixas": 0, "cinco": 93, "m30": 4.96, "ped_sem": 98, "sem": [42, 43], "ped_nov": 98, "chk_nov": 132, "nota_12": 4.93, "delta12": 0.0, "nota_08": 4.92, "delta08": 0.01, "faltam5": 0, "sub": {"limpeza": 4.89, "comunicacao": 4.86, "checkin": 4.82, "localizacao": 4.81, "valor": 4.86}, "serie": [4.916666666666667, 4.916666666666667, 4.930232558139535, 4.931818181818182, 4.931818181818182, 4.93]}, {"id": "h214", "nome": "Sônia Maria Gervásio Sales", "faixa": "Spot", "grupo": "premium", "ativos": 41, "nota": 4.83, "n": 150, "baixas": 5, "cinco": 87, "m30": 4.83, "ped_sem": 56, "sem": [35, 63], "ped_nov": 22, "chk_nov": 162, "nota_12": 4.84, "delta12": -0.01, "nota_08": 4.86, "delta08": -0.03, "faltam5": 0, "sub": {"limpeza": 4.91, "comunicacao": 4.9, "checkin": 4.87, "localizacao": 4.85, "valor": 4.81}, "serie": [4.858823529411764, 4.858823529411764, 4.840425531914893, 4.84, 4.8431372549019605, 4.83]}, {"id": "h84", "nome": "Silvia Regina Costa Silva", "faixa": "Spot", "grupo": "premium", "ativos": 40, "nota": 4.67, "n": 101, "baixas": 6, "cinco": 81, "m30": 4.58, "ped_sem": 12, "sem": [7, 56], "ped_nov": 5, "chk_nov": 139, "nota_12": 4.73, "delta12": -0.06, "nota_08": 4.68, "delta08": -0.01, "faltam5": 85.0, "sub": {"limpeza": 4.86, "comunicacao": 4.76, "checkin": 4.73, "localizacao": 4.88, "valor": 4.62}, "serie": [4.68, 4.68, 4.709090909090909, 4.728813559322034, 4.733333333333333, 4.67]}, {"id": "h263", "nome": "Jhenyffer Paola Ramos da Silva", "faixa": "Spot", "grupo": "premium", "ativos": 38, "nota": 4.9, "n": 62, "baixas": 1, "cinco": 95, "m30": 4.81, "ped_sem": 0, "sem": [0, 13], "ped_nov": 0, "chk_nov": 68, "nota_12": 4.98, "delta12": -0.08, "nota_08": 4.98, "delta08": -0.08, "faltam5": 0, "sub": {"limpeza": 4.89, "comunicacao": 4.81, "checkin": 4.85, "localizacao": 4.94, "valor": 4.84}, "serie": [4.975609756097561, 4.975609756097561, 4.979591836734694, 4.98, 4.980392156862745, 4.9]}, {"id": "h309", "nome": "Mariana de Godoy Umpierre", "faixa": "Spot", "grupo": "premium", "ativos": 13, "nota": 4.78, "n": 18, "baixas": 1, "cinco": 94, "m30": 4.78, "ped_sem": 0, "sem": [0, 12], "ped_nov": 0, "chk_nov": 29, "nota_12": 5.0, "delta12": -0.22, "nota_08": null, "delta08": null, "faltam5": 4.0, "sub": {"limpeza": 4.94, "comunicacao": 4.89, "checkin": 4.78, "localizacao": 4.72, "valor": 4.78}, "serie": [null, null, 5.0, 5.0, 5.0, 4.78]}, {"id": "s_JBV", "nome": "Jurerê Beach Village", "faixa": "Franquia Seazone", "grupo": "seazone", "ativos": 38, "nota": 4.38, "n": 147, "baixas": 25, "cinco": 71, "m30": 4.56, "ped_sem": 0, "sem": [0, 61], "ped_nov": 0, "chk_nov": 175, "nota_12": 4.35, "delta12": 0.03, "nota_08": 4.3, "delta08": 0.08, "faltam5": 360.0, "sub": {"limpeza": 4.79, "comunicacao": 4.58, "checkin": 4.7, "localizacao": 4.9, "valor": 4.31}, "serie": [4.303030303030303, 4.303030303030303, 4.333333333333333, 4.333333333333333, 4.345794392523365, 4.38]}, {"id": "s_ILC", "nome": "Il Campanário", "faixa": "Franquia Seazone", "grupo": "seazone", "ativos": 55, "nota": 4.67, "n": 64, "baixas": 6, "cinco": 83, "m30": 4.74, "ped_sem": 0, "sem": [0, 92], "ped_nov": 0, "chk_nov": 192, "nota_12": 4.7, "delta12": -0.03, "nota_08": 4.68, "delta08": -0.01, "faltam5": 54.0, "sub": {"limpeza": 4.77, "comunicacao": 4.69, "checkin": 4.78, "localizacao": 4.95, "valor": 4.61}, "serie": [4.679245283018868, 4.679245283018868, 4.696428571428571, 4.701754385964913, 4.701754385964913, 4.67]}, {"id": "s_252", "nome": "IAM Consultoria", "faixa": "Franquia Seazone", "grupo": "seazone", "ativos": 71, "nota": 4.64, "n": 182, "baixas": 13, "cinco": 80, "m30": 4.77, "ped_sem": 82, "sem": [58, 71], "ped_nov": 55, "chk_nov": 202, "nota_12": 4.54, "delta12": 0.1, "nota_08": 4.52, "delta08": 0.12, "faltam5": 183.0, "sub": {"limpeza": 4.71, "comunicacao": 4.71, "checkin": 4.78, "localizacao": 4.77, "valor": 4.58}, "serie": [4.520661157024794, 4.520661157024794, 4.528455284552845, 4.5390625, 4.5390625, 4.64]}]};
+
+const fmt = (v, d=2) => v === null || v === undefined ? '—' : v.toFixed(d).replace('.', ',');
+const pct = v => v === null || v === undefined ? '—' : String(Math.round(v)) + '%';
+const nomeCurto = { h75:'Ana Paula Friedrich', h99:'Camila Moura', h47:'Kátia Leite', h251:'Agatha de Assis',
+  h165:'Roberta de Freitas', h123:'Ana Lúcia Gasparello', h139:'Wolnei Roberto', h46:'Andreia Real',
+  h290:'Neli Schuatz', h22:'Jeferson Luis', h32:'Vistas Gestão Rural', h214:'Sônia Maria',
+  h84:'Silvia Regina', h263:'Jhenyffer Paola', h309:'Mariana de Godoy',
+  s_JBV:'Jurerê Beach Village', s_ILC:'Il Campanário', s_252:'IAM Consultoria' };
+
+/* tiles */
+(function(){
+  const t = [
+    { lab: 'Premium · nota do trimestre', big: fmt(DATA.premium.media[0]), sub: '3.142 avaliações · piso 4,80 · meta 4,82',
+      badge: ['coral', 'abaixo do piso'] },
+    { lab: 'Rede Seazone · trimestre', big: fmt(DATA.geral.tri_30), sub: '11.913 avaliações · últimos 7 dias: ' + fmt(DATA.geral.n7) },
+    { lab: 'Pedidos de avaliação · premium', big: fmt(DATA.premium_ped_nov.pct, 1).replace(',0','') + '%',
+      sub: 'novembro até 20/11 (641 de 3.929) · outubro: 9,4%', badge: ['good', 'era 9,4%'] },
+    { lab: 'Pedidos · semana de 14 a 20/11', big: '27,9%', sub: 'premium: 384 de 1.374 · rede inteira: 33,5%' },
+    { lab: 'Franquia Seazone · trimestre', big: fmt(DATA.seazone.media[0]), sub: '393 avaliações · era 4,50 em 12/11',
+      badge: ['acc', '+0,05'] },
+  ];
+  document.getElementById('tiles').innerHTML = t.map(x =>
+    '<div class="tile"><div class="lab">' + x.lab + '</div><div class="big">' + x.big +
+    (x.badge ? ' <span class="badge ' + x.badge[0] + '">' + x.badge[1] + '</span>' : '') +
+    '</div><div class="sub">' + x.sub + '</div></div>').join('');
+})();
+
+/* tabela principal */
+(function(){
+  const spark = s => {
+    const v = (s || []).filter(x => x !== null && x !== undefined);
+    if (v.length < 2) return '';
+    const w = 74, h = 20, min = Math.min(...v), max = Math.max(...v), span = (max - min) || 1;
+    const pts = v.map((val, i) => ((i / (v.length - 1)) * (w - 4) + 2).toFixed(1) + ',' +
+      (h - 3 - ((val - min) / span) * (h - 7)).toFixed(1)).join(' ');
+    return '<svg class="spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+      '<polyline points="' + pts + '" fill="none" stroke="#0055FF" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  };
+  const pill = d => d === null || d === undefined ? '<span class="pill zero">—</span>' :
+    d > 0.001 ? '<span class="pill up">+' + fmt(d) + '</span>' :
+    d < -0.001 ? '<span class="pill down">' + fmt(d) + '</span>' : '<span class="pill zero">=</span>';
+  const sit = l => l.nota >= DATA.meta ? '<span class="badge good">na meta</span>' :
+    l.nota >= DATA.piso ? '<span class="badge acc">acima do piso</span>' :
+    '<span class="badge coral">abaixo do piso</span>';
+  const row = l => '<tr><td class="nome-cell"><b>' + nomeCurto[l.id] + '</b><span>' + l.faixa + ' · ' +
+    l.ativos + ' imóveis ativos</span></td><td><b>' + fmt(l.nota) + '</b> ' + pill(l.delta12) + ' ' +
+    spark(l.serie) + '</td><td>' + l.n + '</td><td>' + l.baixas + '</td><td>' + (l.cinco === null ? '—' : pct(l.cinco)) +
+    '</td><td>' + (l.faltam5 > 0 ? Math.ceil(l.faltam5) : '0') + '</td><td>' + pct(l.ped_sem) +
+    '</td><td>' + sit(l) + '</td></tr>';
+  const P = DATA.linhas.filter(l => l.grupo === 'premium');
+  const S = DATA.linhas.filter(l => l.grupo === 'seazone');
+  const head = '<thead><tr><th>Franquia</th><th>Nota do tri · vs 12/11</th><th>Avaliações</th><th>Notas ≤ 3</th>' +
+    '<th>Notas 5</th><th>Faltam 5 p/ 4,82</th><th>Pedido na sem.</th><th>Situação</th></tr></thead>';
+  document.getElementById('tabela').innerHTML = head +
+    '<tbody><tr class="grupo"><td colspan="8">Premium — 15 franquias · nota 4,79 · ' + DATA.premium.media[1] + ' avaliações</td></tr>' +
+    P.map(row).join('') +
+    '<tr class="grupo"><td colspan="8">Franquia Seazone · nota ' + fmt(DATA.seazone.media[0]) + ' · ' + DATA.seazone.media[1] + ' avaliações</td></tr>' +
+    S.map(row).join('') + '</tbody>';
+})();
+
+/* melhorou / piorou */
+(function(){
+  const bar = l => {
+    const d = l.delta12; if (d === null) return '';
+    const max = 0.12, w = Math.min(Math.abs(d) / max, 1) * 100;
+    const up = d > 0;
+    return '<div style="display:grid;grid-template-columns:150px 1fr 52px;gap:8px;align-items:center;margin:7px 0">' +
+      '<div style="font-size:13px;font-weight:600">' + nomeCurto[l.id] + '</div>' +
+      '<div style="height:10px;background:#EEF0F6;border-radius:5px;position:relative">' +
+      '<div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:#C9CFE2"></div>' +
+      '<div style="position:absolute;top:0;bottom:0;border-radius:5px;width:' + w / 2 + '%;' +
+      (up ? 'left:50%;background:var(--good)' : 'right:50%;background:var(--coral)') + '"></div></div>' +
+      '<div style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;' +
+      (up ? 'color:var(--good)' : d < 0 ? 'color:#B3362E' : 'color:var(--muted)') + '">' +
+      (d > 0 ? '+' : '') + fmt(d) + '</div></div>';
+  };
+  const mov = DATA.linhas.filter(l => l.delta12 !== null);
+  document.getElementById('melhoraram').innerHTML =
+    mov.filter(l => l.delta12 > 0).sort((a, b) => b.delta12 - a.delta12).map(bar).join('') ||
+    '<p class="muted">Nenhuma subiu.</p>';
+  document.getElementById('pioraram').innerHTML =
+    mov.filter(l => l.delta12 < 0).sort((a, b) => a.delta12 - b.delta12).map(bar).join('') ||
+    '<p class="muted">Nenhuma caiu.</p>';
+})();
+
+/* dotplot de notas */
+(function(){
+  const el = document.getElementById('dotplot');
+  const lo = 4.4, hi = 5.0, W = 1000, rowH = 26, top = 14, left = 190;
+  const H = top + DATA.linhas.length * rowH + 26;
+  const x = v => left + (v - lo) / (hi - lo) * (W - left - 30);
+  const ord = [...DATA.linhas].sort((a, b) => (b.nota || 0) - (a.nota || 0));
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:Inter,sans-serif">';
+  [4.5, 4.6, 4.7, 4.8, 4.9, 5.0].forEach(v => {
+    s += '<line x1="' + x(v) + '" y1="' + top + '" x2="' + x(v) + '" y2="' + (H - 24) + '" stroke="#E3E7F2" stroke-width="1"/>' +
+      '<text x="' + x(v) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#5B627A">' + fmt(v, 1) + '</text>';
+  });
+  s += '<line x1="' + x(4.80) + '" y1="' + top + '" x2="' + x(4.80) + '" y2="' + (H - 24) + '" stroke="#080E32" stroke-width="1.4"/>';
+  s += '<line x1="' + x(4.82) + '" y1="' + top + '" x2="' + x(4.82) + '" y2="' + (H - 24) + '" stroke="#FC6058" stroke-width="1.4" stroke-dasharray="5 4"/>';
+  ord.forEach((l, i) => {
+    const y = top + i * rowH + rowH / 2;
+    const cor = l.grupo === 'seazone' ? '#FC6058' : '#0055FF';
+    s += '<text x="182" y="' + (y + 4) + '" text-anchor="end" font-size="12.5" fill="#080E32">' + nomeCurto[l.id] + '</text>';
+    if (l.nota !== null) {
+      s += '<line x1="' + x(lo) + '" y1="' + y + '" x2="' + x(l.nota) + '" y2="' + y + '" stroke="#E3E7F2" stroke-width="1"/>';
+      s += '<circle cx="' + x(l.nota) + '" cy="' + y + '" r="6.5" fill="' + cor + '" stroke="#fff" stroke-width="2"/>';
+      s += '<text x="' + (x(l.nota) + 11) + '" y="' + (y + 4) + '" font-size="12" font-weight="700" fill="#080E32">' + fmt(l.nota) + '</text>';
+    }
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+})();
+
+/* barras de pedidos */
+(function(){
+  const el = document.getElementById('pedbars');
+  const ls = DATA.linhas.filter(l => l.ped_sem !== null && l.sem[1] > 0);
+  const zero = DATA.linhas.filter(l => l.ped_sem !== null && l.sem[1] > 0 && !l.ped_sem)
+    .concat(DATA.linhas.filter(l => l.sem[1] === 0));
+  const W = 1000, rowH = 30, left = 190, top = 6;
+  const H = top + ls.length * rowH + 10;
+  const ord = [...ls].sort((a, b) => b.ped_sem - a.ped_sem);
+  const x = v => left + v / 100 * (W - left - 70);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:Inter,sans-serif">';
+  [0, 25, 50, 75, 100].forEach(v => {
+    s += '<line x1="' + x(v) + '" y1="' + top + '" x2="' + x(v) + '" y2="' + (H - 6) + '" stroke="#E3E7F2" stroke-width="1"/>' +
+      '<text x="' + x(v) + '" y="' + (H + 12) + '" text-anchor="middle" font-size="11" fill="#5B627A">' + v + '%</text>';
+  });
+  ord.forEach((l, i) => {
+    const y = top + i * rowH;
+    const cor = l.ped_sem >= 50 ? '#0E8A5F' : l.ped_sem >= 10 ? '#0055FF' : '#FC6058';
+    s += '<text x="182" y="' + (y + 16) + '" text-anchor="end" font-size="12.5" fill="#080E32">' + nomeCurto[l.id] + '</text>';
+    s += '<rect x="' + left + '" y="' + (y + 5) + '" width="' + Math.max(x(l.ped_sem) - left, 2) + '" height="14" rx="4" fill="' + cor + '"/>';
+    s += '<text x="' + (x(l.ped_sem) + 8) + '" y="' + (y + 17) + '" font-size="12" font-weight="700" fill="#080E32">' +
+      Math.round(l.ped_sem) + '% <tspan fill="#5B627A" font-weight="400">(' + l.sem[0] + ' de ' + l.sem[1] + ')</tspan></text>';
+  });
+  s += '</svg>';
+  let z = '<p style="margin:12px 0 0;font-size:13.5px;color:var(--muted)">Sem pedido na semana (0%): ' +
+    DATA.linhas.filter(l => l.sem[1] > 0 && !l.ped_sem).map(l => nomeCurto[l.id]).join(', ') + '.</p>';
+  el.innerHTML = s + z;
+})();
+
+/* predios */
+(function(){
+  const ant = DATA.predios.antes12, dep = DATA.predios.depois;
+  const rows = Object.keys(dep).map(p => {
+    const a = ant[p], d = dep[p];
+    const delta = (a[0] !== null && d[0] !== null) ? (d[0] - a[0]) : null;
+    const pill = delta === null ? '' : delta > 0.001 ? '<span class="pill up">+' + fmt(delta) + '</span>' :
+      delta < -0.001 ? '<span class="pill down">' + fmt(delta) + '</span>' : '<span class="pill zero">=</span>';
+    return '<tr><td class="nome-cell"><b>' + p + '</b></td><td><b>' + fmt(d[0]) + '</b> ' + pill + '</td><td>' + d[1] +
+      '</td><td>' + fmt(a[0]) + '</td><td>' + a[1] + '</td></tr>';
+  }).join('');
+  document.getElementById('predios').innerHTML = '<thead><tr><th>Prédio</th><th>Nota tri em 30/11 · vs 12/11</th>' +
+    '<th>Avaliações</th><th>Nota em 12/11</th><th>Avaliações em 12/11</th></tr></thead><tbody>' + rows + '</tbody>';
+})();
+</script>
+</body>
+</html>
